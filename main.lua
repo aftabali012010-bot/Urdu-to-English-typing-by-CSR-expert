@@ -28,13 +28,6 @@ import "android.os.Build"
 import "android.os.VibrationEffect"
 import "java.io.File"
 
--- ===== PAKA FIX 1: Double Execution Roko =====
-if _G.__CSR_EXTENSION_RUNNING == true then
-  return
-end
-_G.__CSR_EXTENSION_RUNNING = true
--- ===== End Fix 1 =====
-
 -- ===== Auto Update System =====
 local VERSION_URL = "https://raw.githubusercontent.com/aftabali012010-bot/Urdu-to-English-typing-by-CSR-expert/main/Virgin.Txt"
 local WHATSNEW_URL = "https://raw.githubusercontent.com/aftabali012010-bot/Urdu-to-English-typing-by-CSR-expert/main/WhatsNew.txt"
@@ -155,19 +148,13 @@ local function showWhatsNewDialog(whatsNewText, onOk)
 end
 
 local function doCleanRestart()
-  _G.__CSR_EXTENSION_RUNNING = false
   pcall(function() if _G.mainDialog then _G.mainDialog.dismiss() _G.mainDialog = nil end end)
   pcall(function() if _G.mainDlg then _G.mainDlg.dismiss() _G.mainDlg = nil end end)
   pcall(function() if _G.allDialogBox then _G.allDialogBox.dismiss() _G.allDialogBox = nil end end)
   pcall(function() if _G.alertDialogBox then _G.alertDialogBox.dismiss() _G.alertDialogBox = nil end end)
-  pcall(function() if _G.dismissAllDialogs then _G.dismissAllDialogs() end end)
-  pcall(function() if _G.dismissAll then _G.dismissAll() end end)
-  pcall(function()
-    if activity then activity.finish() end
-  end)
+  pcall(function() if activity then activity.finish() end end)
   Handler(Looper.getMainLooper()).postDelayed(Runnable({
     run = function()
-      if _G.__CSR_EXTENSION_RUNNING == true then return end
       pcall(function()
         if prefsAutoUpdate then prefsAutoUpdate.edit().putString("lastShownVersion", "").apply() end
       end)
@@ -179,10 +166,7 @@ local function doCleanRestart()
           pcall(func)
         else
           Toast.makeText(getCtx(), "Error reloading plugin: " .. tostring(err), Toast.LENGTH_SHORT).show()
-          _G.__CSR_EXTENSION_RUNNING = false
         end
-      else
-        _G.__CSR_EXTENSION_RUNNING = false
       end
     end
   }), 1200)
@@ -376,7 +360,6 @@ local function openUrl(url)
 end
 
 local function closeExtensionCompletely()
-  _G.__CSR_EXTENSION_RUNNING = false
   pcall(function() if _G.mainDialog then _G.mainDialog.dismiss() _G.mainDialog = nil end end)
   pcall(function() if _G.mainDlg then _G.mainDlg.dismiss() _G.mainDlg = nil end end)
   pcall(function() if _G.allDialogBox then _G.allDialogBox.dismiss() _G.allDialogBox = nil end end)
@@ -519,17 +502,17 @@ local showAboutDialog
 
 function showMainMenu()
   local dlg = LuaDialog()
-  dlg.setTitle("Urdu to English Typing by CSR Expert")
+  dlg.setTitle("Urdu to English Typing by Accessible Tech for All")
   local layout = {
     LinearLayout, orientation = "vertical", padding = "20dp",
-    { TextView, text = "Urdu to English Typing by CSR Expert", textSize = "16sp", layout_marginBottom = "10dp" },
+    { TextView, text = "Urdu to English Typing by Accessible Tech for All", textSize = "16sp", layout_marginBottom = "10dp" },
     { TextView, text = "Developer: Aftab Ali", textSize = "15sp", layout_marginBottom = "15dp" },
     { Button, text = "Select Typing Mode", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() dlg.dismiss() showTypingModeDialog() end },
     { Button, text = "Select English Language", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() dlg.dismiss() showLanguageDialog() end },
     { Button, text = "Watch Tutorial", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() openLinkAndClose(dlg, "https://youtu.be/_8t1uGKrtVM?si=-6TkbaKTnbDpsIhF") end },
     { Button, text = "About", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() dlg.dismiss() showAboutDialog() end },
     { Button, text = "Connect with us", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() dlg.dismiss() showConnectDialog() end },
-    { Button, text = "Exit", textSize = "16sp", onClick = function() _G.__CSR_EXTENSION_RUNNING = false dlg.dismiss() end }
+    { Button, text = "Exit", textSize = "16sp", onClick = function() dlg.dismiss() end }
   }
   dlg.setView(loadlayout(layout))
   dlg.show()
@@ -582,12 +565,13 @@ function showAboutDialog()
   dlg.setTitle("About")
   local layout = {
     LinearLayout, orientation = "vertical", padding = "20dp",
-    { TextView, text = "Urdu to English Typing by CSR Expert", textSize = "16sp", layout_marginBottom = "5dp" },
+    { TextView, text = "Urdu to English Typing by Accessible Tech for All", textSize = "16sp", layout_marginBottom = "5dp" },
     { TextView, text = "Developer: Aftab Ali", textSize = "14sp", layout_marginBottom = "15dp" },
     { TextView, text = "What it does:", textSize = "14sp", layout_marginBottom = "3dp" },
     { TextView, text = "Speak in Urdu or Hindi, and the extension automatically types the English translation into any text box. It also reads the English back to you — perfect for blind and low-vision users.", textSize = "13sp", layout_marginBottom = "15dp" },
     { TextView, text = "How to use:", textSize = "14sp", layout_marginBottom = "3dp" },
     { TextView, text = "1. Open any app with a text box (WhatsApp, SMS, Notes, etc.)\n2. Select this extension from your keyboard's extension menu\n3. Speak your sentence in Urdu or Hindi\n4. The English translation will be typed automatically", textSize = "13sp", layout_marginBottom = "15dp" },
+    { Button, text = "Check for Updates", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() checkUpdate(true) end },
     { Button, text = "Go Back", textSize = "16sp", onClick = function() dlg.dismiss() showMainMenu() end }
   }
   dlg.setView(loadlayout(layout))
@@ -599,21 +583,24 @@ function showConnectDialog()
   dlg.setTitle("Connect with us")
   local layout = {
     LinearLayout, orientation = "vertical", padding = "20dp",
-    { TextView, text = "Urdu to English Typing by CSR Expert", textSize = "16sp", layout_marginBottom = "5dp" },
+    { TextView, text = "Urdu to English Typing by Accessible Tech for All", textSize = "16sp", layout_marginBottom = "5dp" },
     { TextView, text = "Developer: Aftab Ali", textSize = "14sp", layout_marginBottom = "10dp" },
-    { TextView, text = "Connect with CSR Expert - Download Extension Tools, Join Groups, Get Updates and Send Feedback. We make accessible tools for blind and low-vision users.", textSize = "13sp", layout_marginBottom = "15dp" },
+    { TextView, text = "Connect with Accessible Tech for All - Download Extension Tools, Join Groups, Get Updates and Send Feedback. We make accessible tools for blind and low-vision users.", textSize = "13sp", layout_marginBottom = "15dp" },
+    { TextView, text = "Send feedback to developer", textSize = "15sp", layout_marginBottom = "8dp" },
     { Button, text = "Send Feedback", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() dlg.dismiss() pcall(function() openFeedbackDialog(function() showConnectDialog() end) end) end },
-    { Button, text = "Vision Beyond Sight WhatsApp Channel", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() openLinkAndClose(dlg, "https://whatsapp.com/channel/0029VbDnvmF96H4IdkNQHr16") end },
-    { Button, text = "CSR Expert WhatsApp Group", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() openLinkAndClose(dlg, "https://wa.me/923425037026?text=" .. urlEncode("Hi, I want to join CSR Expert Male Group. Please provide the Group Guidelines.")) end },
-    { Button, text = "CSR Expert Female Group", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() openLinkAndClose(dlg, "https://wa.me/923425037026?text=" .. urlEncode("Hi, I am female and I want to join CSR Expert Female Group. Please provide the Group Guidelines.")) end },
-    { Button, text = "CSR Expert WhatsApp Channel", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() openLinkAndClose(dlg, "https://whatsapp.com/channel/0029VbCfIq3Fi8xXRpRxqP1B") end },
-    { Button, text = "CSR Expert YouTube Channel", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() openLinkAndClose(dlg, "https://youtube.com/@csrexpertofficial?si=L_w5MkFX_7yJLDrS") end },
-    { Button, text = "CSR Expert Telegram Group", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() openLinkAndClose(dlg, "https://t.me/Allaccessiblethings") end },
-    { Button, text = "CSR Expert Telegram Channel", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() openLinkAndClose(dlg, "https://t.me/csrcd") end },
-    { Button, text = "Check for Updates", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() checkUpdate(true) end },
-    { Button, text = "Go Back", textSize = "16sp", onClick = function() dlg.dismiss() showMainMenu() end }
+    { Button, text = "Accessible Tech for All WhatsApp Group", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() openLinkAndClose(dlg, "https://wa.me/923425037026?text=" .. urlEncode("Hi, I want to join Accessible Tech for All Male Group. Please provide the Group Guidelines.")) end },
+    { Button, text = "Accessible Tech for All Female Group", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() openLinkAndClose(dlg, "https://wa.me/923425037026?text=" .. urlEncode("Hi, I am female and I want to join Accessible Tech for All Female Group. Please provide the Group Guidelines.")) end },
+    { Button, text = "Accessible Tech for All WhatsApp Channel", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() openLinkAndClose(dlg, "https://whatsapp.com/channel/0029VbCfIq3Fi8xXRpRxqP1B") end },
+    { Button, text = "Accessible Tech for All YouTube Channel", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() openLinkAndClose(dlg, "https://youtube.com/@csrexpertofficial?si=L_w5MkFX_7yJLDrS") end },
+    { Button, text = "Accessible Tech for All Telegram Group", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() openLinkAndClose(dlg, "https://t.me/Allaccessiblethings") end },
+    { Button, text = "Accessible Tech for All Telegram Channel", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() openLinkAndClose(dlg, "https://t.me/csrcd") end },
+    { Button, text = "Go Back", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() dlg.dismiss() showMainMenu() end }
   }
   dlg.setView(loadlayout(layout))
+  dlg.setButton2("Go Back", function()
+    dlg.dismiss()
+    showMainMenu()
+  end)
   dlg.show()
 end
 
@@ -698,7 +685,11 @@ end
 
 function checkContextAndRun()
   pcall(function()
-    if service and service.getEditText() then executeVoiceTyping() else showMainMenu() end
+    if service and service.getEditText() then
+      executeVoiceTyping()
+    else
+      showMainMenu()
+    end
   end)
 end
 
