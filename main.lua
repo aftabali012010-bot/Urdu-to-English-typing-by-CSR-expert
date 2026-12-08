@@ -28,6 +28,12 @@ import "android.os.Build"
 import "android.os.VibrationEffect"
 import "java.io.File"
 
+-- ===== Single Instance Guard =====
+if _G.__CSR_EXTENSION_RUNNING == true then
+  return
+end
+_G.__CSR_EXTENSION_RUNNING = true
+
 -- ===== Auto Update System =====
 local VERSION_URL = "https://raw.githubusercontent.com/aftabali012010-bot/Urdu-to-English-typing-by-CSR-expert/main/Virgin.Txt"
 local WHATSNEW_URL = "https://raw.githubusercontent.com/aftabali012010-bot/Urdu-to-English-typing-by-CSR-expert/main/WhatsNew.txt"
@@ -38,6 +44,7 @@ local PLUGIN_PATH = (function()
 end)()
 local updateInProgress = false
 local updateDialogShowing = false
+local restartScheduled = false
 
 local function getCtx()
   if service then return service end
@@ -53,8 +60,10 @@ pcall(function()
   end
 end)
 
+local CODE_VERSION = "1.1"
+
 local function getSavedVersion()
-  local v = "1.0"
+  local v = CODE_VERSION
   pcall(function()
     if prefsAutoUpdate then
       local s = prefsAutoUpdate.getString("currentInstalledVersion", "")
@@ -70,7 +79,9 @@ local function saveInstalledVersion(v)
   end)
 end
 
-local CURRENT_VERSION = getSavedVersion()
+-- Ensure newly installed/updated code reflects its own version cleanly
+saveInstalledVersion(CODE_VERSION)
+local CURRENT_VERSION = CODE_VERSION
 
 local function isAlreadyUpdatedTo(ver)
   local saved = ""
@@ -124,20 +135,61 @@ end
 local function checkAndShowNewFeatures()
 end
 
-local function showWhatsNewDialog(whatsNewText, onOk)
+local function dismissAllOpenDialogs()
+  pcall(function() if _G.mainDialog then _G.mainDialog.dismiss() _G.mainDialog = nil end end)
+  pcall(function() if _G.mainDlg then _G.mainDlg.dismiss() _G.mainDlg = nil end end)
+  pcall(function() if _G.allDialogBox then _G.allDialogBox.dismiss() _G.allDialogBox = nil end end)
+  pcall(function() if _G.alertDialogBox then _G.alertDialogBox.dismiss() _G.alertDialogBox = nil end end)
+  pcall(function() if _G.dismissAllDialogs then _G.dismissAllDialogs() end end)
+  pcall(function() if _G.dismissAll then _G.dismissAll() end end)
+end
+
+local function doCleanRestart()
+  if restartScheduled then return end
+  restartScheduled = true
+  dismissAllOpenDialogs()
+  _G.__CSR_EXTENSION_RUNNING = false
+  Handler(Looper.getMainLooper()).postDelayed(Runnable({
+    run = function()
+      dismissAllOpenDialogs()
+      if _G.__CSR_EXTENSION_RUNNING == true then return end
+      _G.__CSR_EXTENSION_RUNNING = true
+      local pluginFile = io.open(PLUGIN_PATH, "r")
+      if pluginFile then
+        pluginFile:close()
+        local func, err = loadfile(PLUGIN_PATH)
+        if func then
+          local ok, runErr = pcall(func)
+          if not ok then
+            _G.__CSR_EXTENSION_RUNNING = false
+            Toast.makeText(getCtx(), "Error running updated plugin: " .. tostring(runErr), Toast.LENGTH_SHORT).show()
+          end
+        else
+          _G.__CSR_EXTENSION_RUNNING = false
+          Toast.makeText(getCtx(), "Error reloading plugin: " .. tostring(err), Toast.LENGTH_SHORT).show()
+        end
+      else
+        _G.__CSR_EXTENSION_RUNNING = false
+      end
+    end
+  }), 800)
+end
+
+local function showWhatsNewDialog(whatsNewText, targetVersion, onOk)
     Handler(Looper.getMainLooper()).post(Runnable({
         run = function()
             playNotification()
             local whatsNewDlg = LuaDialog(getCtx())
-            whatsNewDlg.setTitle("What's New in Version " .. CURRENT_VERSION)
+            whatsNewDlg.setTitle("What's New in Version " .. tostring(targetVersion or CURRENT_VERSION))
             local msg = "Update Successfully Installed!\n\nWhat's New in this update:\n\n"
             if whatsNewText and trimAuto(whatsNewText) ~= "" then
                 msg = msg .. trimAuto(whatsNewText)
             else
                 msg = msg .. "1. Bugs Fixed\n2. Performance Improved\n3. New Features Added"
             end
-            msg = msg .. "\n\nClick OK to restart."
+            msg = msg .. "\n\nClick OK to continue."
             whatsNewDlg.setMessage(msg)
+            whatsNewDlg.setCancelable(false)
             whatsNewDlg.setButton("OK", function()
                 whatsNewDlg.dismiss()
                 if onOk then pcall(function() onOk() end) end
@@ -145,31 +197,6 @@ local function showWhatsNewDialog(whatsNewText, onOk)
             whatsNewDlg.show()
         end
     }))
-end
-
-local function doCleanRestart()
-  pcall(function() if _G.mainDialog then _G.mainDialog.dismiss() _G.mainDialog = nil end end)
-  pcall(function() if _G.mainDlg then _G.mainDlg.dismiss() _G.mainDlg = nil end end)
-  pcall(function() if _G.allDialogBox then _G.allDialogBox.dismiss() _G.allDialogBox = nil end end)
-  pcall(function() if _G.alertDialogBox then _G.alertDialogBox.dismiss() _G.alertDialogBox = nil end end)
-  pcall(function() if activity then activity.finish() end end)
-  Handler(Looper.getMainLooper()).postDelayed(Runnable({
-    run = function()
-      pcall(function()
-        if prefsAutoUpdate then prefsAutoUpdate.edit().putString("lastShownVersion", "").apply() end
-      end)
-      local pluginFile = io.open(PLUGIN_PATH, "r")
-      if pluginFile then
-        pluginFile:close()
-        local func, err = loadfile(PLUGIN_PATH)
-        if func then
-          pcall(func)
-        else
-          Toast.makeText(getCtx(), "Error reloading plugin: " .. tostring(err), Toast.LENGTH_SHORT).show()
-        end
-      end
-    end
-  }), 1200)
 end
 
 local function performUpdate(mainCode, onlineVersion, whatsNewText)
@@ -205,31 +232,31 @@ local function performUpdate(mainCode, onlineVersion, whatsNewText)
             end
             if not success then pcall(function() os.remove(tempPath) end) end
         end
-        markAsUpdatedTo(onlineVersion)
-        saveInstalledVersion(onlineVersion)
-        CURRENT_VERSION = onlineVersion
-        success = true
         if success then
+            markAsUpdatedTo(onlineVersion)
+            saveInstalledVersion(onlineVersion)
+            CURRENT_VERSION = onlineVersion
             updateInProgress = false
             Handler(Looper.getMainLooper()).post(Runnable({
                 run = function()
+                    dismissAllOpenDialogs()
                     playNotification()
                     local successDialog = LuaDialog(getCtx())
                     successDialog.setTitle("Update Successful")
-                    successDialog.setMessage("Successfully updated to the latest version " .. onlineVersion .. ".\n\nClick OK to see What's New.")
+                    successDialog.setMessage("Successfully updated to version " .. onlineVersion .. ".\n\nClick OK to see What's New.")
+                    successDialog.setCancelable(false)
                     successDialog.setButton("OK", function()
                         successDialog.dismiss()
-                        showWhatsNewDialog(whatsNewText, function()
+                        showWhatsNewDialog(whatsNewText, onlineVersion, function()
                           doCleanRestart()
                         end)
                     end)
                     successDialog.show()
                 end
             }))
-            return
         else
             updateInProgress = false
-            showUpdateErrorDialog("Update Failed", "Update failed. Please try again.")
+            showUpdateErrorDialog("Update Failed", "Could not write updated extension file. Please check permissions.")
         end
     end
     local updateThread = Thread(Runnable{ run = updateProcess })
@@ -237,12 +264,13 @@ local function performUpdate(mainCode, onlineVersion, whatsNewText)
 end
 
 local function checkUpdate(isManual)
-    if updateInProgress then return end
+    if updateInProgress or restartScheduled then return end
     if updateDialogShowing == true and not isManual then return end
     local timestamp = tostring(System.currentTimeMillis())
     Http.get(VERSION_URL .. "?t=" .. timestamp, function(code, response)
         if code == 200 and response then
             local onlineVersion = trimAuto(response)
+            if onlineVersion == "" then return end
             if onlineVersion ~= CURRENT_VERSION and not isManual and isAlreadyUpdatedTo(onlineVersion) then
                 return
             end
@@ -254,7 +282,7 @@ local function checkUpdate(isManual)
                         if code2 == 200 and mainCode and trimAuto(mainCode) ~= "" then
                             Handler(Looper.getMainLooper()).post(Runnable({
                                 run = function()
-                                    if updateDialogShowing == true then return end
+                                    if updateDialogShowing == true or restartScheduled then return end
                                     updateDialogShowing = true
                                     playNotification()
                                     local updateAlertDlg = LuaDialog(getCtx())
@@ -360,10 +388,8 @@ local function openUrl(url)
 end
 
 local function closeExtensionCompletely()
-  pcall(function() if _G.mainDialog then _G.mainDialog.dismiss() _G.mainDialog = nil end end)
-  pcall(function() if _G.mainDlg then _G.mainDlg.dismiss() _G.mainDlg = nil end end)
-  pcall(function() if _G.allDialogBox then _G.allDialogBox.dismiss() _G.allDialogBox = nil end end)
-  pcall(function() if _G.alertDialogBox then _G.alertDialogBox.dismiss() _G.alertDialogBox = nil end end)
+  _G.__CSR_EXTENSION_RUNNING = false
+  dismissAllOpenDialogs()
   pcall(function() if activity then activity.finish() end end)
 end
 
@@ -512,7 +538,7 @@ function showMainMenu()
     { Button, text = "Watch Tutorial", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() openLinkAndClose(dlg, "https://youtu.be/_8t1uGKrtVM?si=-6TkbaKTnbDpsIhF") end },
     { Button, text = "About", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() dlg.dismiss() showAboutDialog() end },
     { Button, text = "Connect with us", textSize = "16sp", layout_marginBottom = "15dp", onClick = function() dlg.dismiss() showConnectDialog() end },
-    { Button, text = "Exit", textSize = "16sp", onClick = function() dlg.dismiss() end }
+    { Button, text = "Exit", textSize = "16sp", onClick = function() _G.__CSR_EXTENSION_RUNNING = false dlg.dismiss() end }
   }
   dlg.setView(loadlayout(layout))
   dlg.show()
