@@ -1,27 +1,29 @@
-What's New in Version 1.1
+📢 Assalamu Alaikum Wa Rahmatullahi Wa Barakatuh, My name is Aftab Ali!
 
-Hello Friends, Welcome to CSR Expert!
+🌟 Welcome to Accessible Tech for All!
 
-In this new update, we have fixed many important issues and added new useful features for you. Please read all changes below:
+In this new update, we have fixed important issues, improved reliability, and added helpful features for a smoother experience. Please read all the changes below:
 
-What's Fixed & What's New:
+🛠️ What's Fixed & What's New:
+• Fixed Update Available Bug – The update dialog will no longer keep popping up repeatedly.
+• Fixed Execution Stability – Removed the lingering lock flag so the extension runs reliably whether launched from the script editor or the extension list.
+• Added "Go Back" Button in Connect With Us – Easily return to the main menu from the Connect with us menu.
+• Added "Send feedback to developer" Heading – Added a clear heading before the Send Feedback button for better navigation.
+• Placed "Check for Updates" in About – Easily check for new updates anytime from the About dialog while keeping all existing options intact.
+• Updated YouTube Channel Link – Removed the old suspended channel link and added the official channel link.
+• Updated Female Group Join Message – Separated the Female Group join message from the Male Group so messages can be identified easily.
+• Added Description in Connect With Us – Read about Accessible Tech for All and our mission clearly.
 
-- Fixed Update Available Bug - Now Update dialog will not show again and again
-- Added New Check for Updates Button in Connect With Us - Now you can manually check for new updates anytime
-- Updated YouTube Channel Link - Old suspended channel link removed, New Official CSR Expert Channel link added
-- Updated Female Group Join Message - Now Female Group message is separate from Male Group, so we can easily identify your message
-- Added Beautiful Description in Connect With Us - Now you can read about CSR Expert easily
+❤️ Thank you for your love and support! We are always working to make this extension better, smoother, and more accessible for blind and low-vision users.
 
-Thank you for your love and support. We are always working to make this Extension more better and easy for blind and low-vision users.
+🌐 Stay Connected With Accessible Tech for All:
+• Join Accessible Tech for All WhatsApp Group
+• Join Accessible Tech for All Female Group
+• Join Accessible Tech for All WhatsApp Channel
+• Subscribe Accessible Tech for All YouTube Channel
+• Join Accessible Tech for All Telegram Group
+• Join Accessible Tech for All Telegram Channel
 
-Stay Connected With CSR Expert:
-- Join CSR Expert WhatsApp Group
-- Join CSR Expert Female Group
-- Join CSR Expert WhatsApp Channel
-- Join CSR Expert Telegram Group
-- Join CSR Expert Telegram Channel
-- Subscribe CSR Expert YouTube Channel
+💬 Your Feedback Matters – Please share your feedback from Connect With Us > Send Feedback.
 
-Your Feedback Matters - Please send your feedback from Connect With Us > Send Feedback
-
-Developed By: Aftab Ali - CSR Expert
+👨‍💻 Developed By: Aftab Ali – Accessible Tech for All
